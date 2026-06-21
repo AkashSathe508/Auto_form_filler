@@ -1,0 +1,891 @@
+[
+  {
+    "_comment": "AutoFormFiller Synonym Dictionary v1.0",
+    "_version": "1.0.0",
+    "_note": "Add new entries here to support new form types without a code release. Keys are profileKey paths (dot-notation). Values are arrays of canonical label patterns (lowercase, trimmed).",
+    "rules": [
+      {
+        "profileKey": "personal.fullName",
+        "synonyms": [
+          "full name",
+          "applicant name",
+          "candidate name",
+          "name of applicant",
+          "name of candidate",
+          "student name",
+          "name",
+          "your name",
+          "name as per aadhaar",
+          "name as per 10th certificate",
+          "candidate's name",
+          "name of the candidate",
+          "name of the applicant",
+          "full name of applicant",
+          "full name of candidate",
+          "candidate's full name",
+          "applicant's full name",
+          "candidate's full name (as in 10th class certificate)",
+          "name (in block letters)",
+          "name of candidate (in block letters)"
+        ]
+      },
+      {
+        "profileKey": "personal.firstName",
+        "synonyms": [
+          "first name",
+          "given name",
+          "firstname",
+          "first name (in block letters)",
+          "first name of candidate",
+          "candidate first name"
+        ]
+      },
+      {
+        "profileKey": "personal.middleName",
+        "synonyms": [
+          "middle name",
+          "middlename",
+          "father's first name initial",
+          "middle name of candidate",
+          "candidate middle name"
+        ]
+      },
+      {
+        "profileKey": "personal.lastName",
+        "synonyms": [
+          "last name",
+          "surname",
+          "family name",
+          "lastname",
+          "last name/surname",
+          "candidate last name",
+          "candidate's surname"
+        ]
+      },
+      {
+        "profileKey": "personal.dob",
+        "synonyms": [
+          "date of birth",
+          "dob",
+          "d.o.b",
+          "birth date",
+          "birthdate",
+          "date of birth (dd/mm/yyyy)",
+          "date of birth (yyyy-mm-dd)",
+          "date of birth (dd-mm-yyyy)",
+          "date of birth(dd/mm/yyyy)",
+          "dob (dd/mm/yyyy)",
+          "dob(dd-mm-yyyy)",
+          "birth_date",
+          "d.o.b."
+        ]
+      },
+      {
+        "profileKey": "personal.gender",
+        "synonyms": [
+          "gender",
+          "sex",
+          "gender of applicant",
+          "gender / sex",
+          "select gender",
+          "applicant's gender"
+        ]
+      },
+      {
+        "profileKey": "personal.category",
+        "synonyms": [
+          "category",
+          "caste category",
+          "social category",
+          "reservation category",
+          "community",
+          "caste",
+          "sub-category",
+          "social category / caste",
+          "caste / community",
+          "reservation category (if any)",
+          "caste/category",
+          "category of applicant",
+          "select category"
+        ]
+      },
+      {
+        "profileKey": "personal.nationality",
+        "synonyms": [
+          "nationality",
+          "citizenship",
+          "country of citizenship",
+          "nationality of applicant",
+          "select nationality"
+        ]
+      },
+      {
+        "profileKey": "personal.religion",
+        "synonyms": [
+          "religion",
+          "faith",
+          "religion/community",
+          "select religion",
+          "religion of applicant"
+        ]
+      },
+      {
+        "profileKey": "personal.motherTongue",
+        "synonyms": [
+          "mother tongue",
+          "native language",
+          "first language",
+          "mother-tongue"
+        ]
+      },
+      {
+        "profileKey": "contact.email",
+        "synonyms": [
+          "email",
+          "email address",
+          "e-mail",
+          "e-mail address",
+          "mail id",
+          "email id",
+          "contact email",
+          "candidate's email",
+          "candidate email",
+          "email address of candidate",
+          "email address of applicant",
+          "confirm email",
+          "confirm email address",
+          "registered email address",
+          "primary email"
+        ]
+      },
+      {
+        "profileKey": "contact.phone",
+        "synonyms": [
+          "mobile number",
+          "mobile no",
+          "phone number",
+          "phone no",
+          "contact number",
+          "cell number",
+          "whatsapp number",
+          "mobile",
+          "phone",
+          "telephone",
+          "mobile number of applicant",
+          "candidate mobile number",
+          "mobile number (10 digit)",
+          "phone number (10 digit)",
+          "10-digit mobile number",
+          "mobile number of candidate",
+          "registered mobile number",
+          "primary mobile number",
+          "applicant's mobile number"
+        ]
+      },
+      {
+        "profileKey": "contact.alternatePhone",
+        "synonyms": [
+          "alternate mobile",
+          "alternate phone",
+          "alternate contact",
+          "secondary phone",
+          "emergency contact number",
+          "alternate phone number",
+          "alternative mobile number",
+          "guardian's mobile number",
+          "guardian mobile no",
+          "father's mobile number",
+          "mother's mobile number",
+          "parent's mobile number",
+          "alternative phone number"
+        ]
+      },
+      {
+        "profileKey": "address.line1",
+        "synonyms": [
+          "address line 1",
+          "address",
+          "street address",
+          "house no",
+          "flat no",
+          "door no",
+          "permanent address",
+          "present address",
+          "address line1",
+          "residential address",
+          "correspondence address",
+          "communication address",
+          "current address",
+          "mailing address"
+        ]
+      },
+      {
+        "profileKey": "address.line2",
+        "synonyms": [
+          "address line 2",
+          "locality",
+          "area",
+          "landmark",
+          "street",
+          "colony",
+          "address line2",
+          "sub-district",
+          "tehsil",
+          "taluk",
+          "taluka",
+          "block",
+          "sub-district/tehsil/taluka"
+        ]
+      },
+      {
+        "profileKey": "address.city",
+        "synonyms": [
+          "city",
+          "city/town",
+          "town",
+          "municipality",
+          "village/town/city",
+          "city / town / village",
+          "town / city",
+          "village",
+          "city name",
+          "name of city",
+          "city/town/village"
+        ]
+      },
+      {
+        "profileKey": "address.district",
+        "synonyms": [
+          "district",
+          "dist",
+          "district name",
+          "district of residence",
+          "select district",
+          "district/city"
+        ]
+      },
+      {
+        "profileKey": "address.state",
+        "synonyms": [
+          "state",
+          "state/ut",
+          "province",
+          "state of domicile",
+          "state of residence",
+          "state / union territory",
+          "state of residence / domicile",
+          "select state",
+          "state/union territory"
+        ]
+      },
+      {
+        "profileKey": "address.pincode",
+        "synonyms": [
+          "pincode",
+          "pin code",
+          "zip code",
+          "postal code",
+          "pin",
+          "zip",
+          "pincode / zip",
+          "postal code / pin code",
+          "pin-code",
+          "zipcode"
+        ]
+      },
+      {
+        "profileKey": "address.country",
+        "synonyms": [
+          "country",
+          "country of residence",
+          "select country"
+        ]
+      },
+      {
+        "profileKey": "parents.fatherName",
+        "synonyms": [
+          "father's name",
+          "fathers name",
+          "father name",
+          "name of father",
+          "parent name",
+          "guardian name",
+          "father's name (in block letters)",
+          "fathers name (in block letters)",
+          "name of the father",
+          "guardian's name",
+          "guardians name",
+          "father/guardian name",
+          "name of father/guardian"
+        ]
+      },
+      {
+        "profileKey": "parents.fatherOccupation",
+        "synonyms": [
+          "father's occupation",
+          "father occupation",
+          "fathers occupation",
+          "occupation of father"
+        ]
+      },
+      {
+        "profileKey": "parents.motherName",
+        "synonyms": [
+          "mother's name",
+          "mothers name",
+          "mother name",
+          "name of mother",
+          "mother's name (in block letters)",
+          "mothers name (in block letters)",
+          "name of the mother"
+        ]
+      },
+      {
+        "profileKey": "parents.motherOccupation",
+        "synonyms": [
+          "mother's occupation",
+          "mother occupation",
+          "mothers occupation",
+          "occupation of mother"
+        ]
+      },
+      {
+        "profileKey": "parents.annualIncome",
+        "synonyms": [
+          "annual income",
+          "family income",
+          "annual family income",
+          "income",
+          "parental income",
+          "household income",
+          "annual family income (in rs)",
+          "family annual income",
+          "total annual income",
+          "annual parental income"
+        ]
+      },
+      {
+        "profileKey": "education.10th.board",
+        "synonyms": [
+          "10th board",
+          "ssc board",
+          "class 10 board",
+          "board of education (10th)",
+          "10th board name",
+          "ssc examination board",
+          "class 10th board",
+          "ssc board name",
+          "matriculation board",
+          "10th/matriculation board",
+          "board of class 10"
+        ]
+      },
+      {
+        "profileKey": "education.10th.school",
+        "synonyms": [
+          "school name (10th)",
+          "high school name",
+          "10th school",
+          "name of school",
+          "ssc school",
+          "10th school name",
+          "matriculation school",
+          "school name (class 10)",
+          "10th class school name"
+        ]
+      },
+      {
+        "profileKey": "education.10th.percentage",
+        "synonyms": [
+          "10th percentage",
+          "ssc percentage",
+          "class 10 percentage",
+          "10th marks",
+          "10th marks obtained",
+          "10th %",
+          "ssc marks",
+          "10th percentage/cgpa",
+          "matriculation percentage",
+          "10th marks %",
+          "cgpa (10th)",
+          "10th cgpa"
+        ]
+      },
+      {
+        "profileKey": "education.10th.year",
+        "synonyms": [
+          "10th passing year",
+          "year of passing (10th)",
+          "ssc passing year",
+          "class 10 year",
+          "10th passing/appearing year",
+          "year of passing class 10",
+          "matriculation passing year"
+        ]
+      },
+      {
+        "profileKey": "education.10th.rollNumber",
+        "synonyms": [
+          "10th roll number",
+          "ssc roll number",
+          "board roll no (10th)",
+          "class 10 roll number",
+          "matriculation roll no",
+          "10th roll no",
+          "ssc roll no",
+          "roll number (class 10)"
+        ]
+      },
+      {
+        "profileKey": "education.12th.board",
+        "synonyms": [
+          "12th board",
+          "hsc board",
+          "class 12 board",
+          "board of education (12th)",
+          "higher secondary board",
+          "intermediate board",
+          "class 12th board",
+          "hsc board name",
+          "intermediate board name",
+          "12th/intermediate board",
+          "board of class 12"
+        ]
+      },
+      {
+        "profileKey": "education.12th.school",
+        "synonyms": [
+          "college name (12th)",
+          "12th college",
+          "hsc college",
+          "higher secondary school",
+          "junior college",
+          "12th school name",
+          "intermediate college",
+          "college name (class 12)",
+          "12th class school name"
+        ]
+      },
+      {
+        "profileKey": "education.12th.percentage",
+        "synonyms": [
+          "12th percentage",
+          "hsc percentage",
+          "class 12 percentage",
+          "12th marks",
+          "12th %",
+          "hsc marks",
+          "intermediate percentage",
+          "12th percentage/cgpa",
+          "class 12 percentage",
+          "intermediate percentage",
+          "12th marks %",
+          "cgpa (12th)",
+          "12th cgpa"
+        ]
+      },
+      {
+        "profileKey": "education.12th.year",
+        "synonyms": [
+          "12th passing year",
+          "year of passing (12th)",
+          "hsc passing year",
+          "class 12 year",
+          "12th passing/appearing year",
+          "year of passing class 12",
+          "hsc passing year"
+        ]
+      },
+      {
+        "profileKey": "education.12th.stream",
+        "synonyms": [
+          "stream",
+          "subject group",
+          "12th stream",
+          "branch (12th)",
+          "hsc stream",
+          "intermediate stream"
+        ]
+      },
+      {
+        "profileKey": "education.12th.rollNumber",
+        "synonyms": [
+          "12th roll number",
+          "hsc roll number",
+          "board roll no (12th)",
+          "class 12 roll number",
+          "intermediate roll no",
+          "12th roll no",
+          "hsc roll no",
+          "roll number (class 12)"
+        ]
+      },
+      {
+        "profileKey": "personal.aadhaarNumber",
+        "synonyms": [
+          "aadhaar number",
+          "aadhaar",
+          "uidai",
+          "aadhaar card number",
+          "aadhaar card no",
+          "aadhaar no",
+          "12-digit aadhaar number"
+        ]
+      },
+      {
+        "profileKey": "subjects.physics",
+        "synonyms": [
+          "physics",
+          "phy",
+          "physics score",
+          "physics marks",
+          "physics percentage",
+          "marks in physics"
+        ]
+      },
+      {
+        "profileKey": "subjects.chemistry",
+        "synonyms": [
+          "chemistry",
+          "chem",
+          "chemistry score",
+          "chemistry marks",
+          "chemistry percentage",
+          "marks in chemistry"
+        ]
+      },
+      {
+        "profileKey": "subjects.mathematics",
+        "synonyms": [
+          "mathematics",
+          "math",
+          "maths",
+          "mathematics score",
+          "mathematics marks",
+          "mathematics percentage",
+          "marks in mathematics"
+        ]
+      },
+      {
+        "profileKey": "subjects.biology",
+        "synonyms": [
+          "biology",
+          "bio",
+          "biology score",
+          "biology marks",
+          "biology percentage",
+          "marks in biology"
+        ]
+      },
+      {
+        "profileKey": "subjects.cs",
+        "synonyms": [
+          "cs",
+          "computer science",
+          "computer science score",
+          "cs marks",
+          "computer science marks",
+          "computer science percentage"
+        ]
+      },
+      {
+        "profileKey": "subjects.english",
+        "synonyms": [
+          "english",
+          "eng",
+          "english score",
+          "english marks",
+          "english percentage",
+          "marks in english"
+        ]
+      },
+      {
+        "profileKey": "subjects.commerce",
+        "synonyms": [
+          "commerce",
+          "commerce score",
+          "commerce marks",
+          "commerce percentage",
+          "marks in commerce"
+        ]
+      },
+      {
+        "profileKey": "subjects.arts",
+        "synonyms": [
+          "arts",
+          "arts score",
+          "arts marks",
+          "arts percentage",
+          "marks in arts"
+        ]
+      },
+      {
+        "profileKey": "preferences.preference1",
+        "synonyms": [
+          "preference 1",
+          "course preference 1",
+          "choice 1",
+          "pref 1",
+          "1st preference",
+          "first preference"
+        ]
+      },
+      {
+        "profileKey": "preferences.preference2",
+        "synonyms": [
+          "preference 2",
+          "course preference 2",
+          "choice 2",
+          "pref 2",
+          "2nd preference",
+          "second preference"
+        ]
+      },
+      {
+        "profileKey": "preferences.preference3",
+        "synonyms": [
+          "preference 3",
+          "course preference 3",
+          "choice 3",
+          "pref 3",
+          "3rd preference",
+          "third preference"
+        ]
+      },
+      {
+        "profileKey": "preferences.universityPreference1",
+        "synonyms": [
+          "university preference 1",
+          "university choice 1",
+          "univ pref 1",
+          "university 1st preference",
+          "first university choice"
+        ]
+      },
+      {
+        "profileKey": "preferences.universityPreference2",
+        "synonyms": [
+          "university preference 2",
+          "university choice 2",
+          "univ pref 2",
+          "university 2nd preference",
+          "second university choice"
+        ]
+      },
+      {
+        "profileKey": "preferences.universityPreference3",
+        "synonyms": [
+          "university preference 3",
+          "university choice 3",
+          "univ pref 3",
+          "university 3rd preference",
+          "third university choice"
+        ]
+      },
+      {
+        "profileKey": "preferences.examCentre",
+        "synonyms": [
+          "exam centre",
+          "exam center",
+          "test centre",
+          "test center",
+          "exam center preference",
+          "exam centre preference",
+          "city preference",
+          "exam city",
+          "exam city preference"
+        ]
+      },
+      {
+        "profileKey": "preferences.examMedium",
+        "synonyms": [
+          "medium of exam",
+          "question paper medium",
+          "exam medium",
+          "medium of instruction",
+          "exam language"
+        ]
+      },
+      {
+        "profileKey": "declarations.agreeDeclaration",
+        "synonyms": [
+          "i declare that all information provided is true and correct",
+          "i agree to the terms and conditions",
+          "i understand that any false information will lead to cancellation of my candidature",
+          "agree declaration",
+          "declaration consent",
+          "declaration check",
+          "declaration check box",
+          "accept declaration",
+          "i accept the declaration"
+        ]
+      },
+      {
+        "profileKey": "documents.marksheet_10",
+        "synonyms": [
+          "10th marksheet",
+          "class 10 marksheet",
+          "ssc certificate",
+          "10th certificate",
+          "ssc marksheet",
+          "class 10 certificate",
+          "class 10th marksheet",
+          "10th board certificate",
+          "matriculation certificate",
+          "ssc passing certificate",
+          "upload 10th marksheet",
+          "upload class 10 marksheet",
+          "matriculation marksheet"
+        ]
+      },
+      {
+        "profileKey": "documents.marksheet_12",
+        "synonyms": [
+          "12th marksheet",
+          "class 12 marksheet",
+          "hsc certificate",
+          "12th certificate",
+          "hsc marksheet",
+          "class 12 certificate",
+          "class 12th marksheet",
+          "intermediate marksheet",
+          "intermediate certificate",
+          "12th board certificate",
+          "intermediate passing certificate",
+          "hsc passing certificate",
+          "upload 12th marksheet",
+          "upload class 12 marksheet"
+        ]
+      },
+      {
+        "profileKey": "documents.photo",
+        "synonyms": [
+          "passport photo",
+          "photo",
+          "photograph",
+          "candidate photo",
+          "applicant photo",
+          "upload photo",
+          "upload photograph",
+          "upload candidate photo",
+          "upload applicant photograph",
+          "photograph of the candidate",
+          "passport size photograph"
+        ]
+      },
+      {
+        "profileKey": "documents.signature",
+        "synonyms": [
+          "signature",
+          "candidate signature",
+          "applicant signature",
+          "upload signature",
+          "upload candidate signature",
+          "upload applicant signature",
+          "signature of the candidate"
+        ]
+      },
+      {
+        "profileKey": "documents.aadhaar",
+        "synonyms": [
+          "aadhaar card",
+          "aadhaar",
+          "aadhaar upload",
+          "aadhaar card upload",
+          "upload aadhaar",
+          "upload aadhaar card",
+          "aadhaar card copy",
+          "copy of aadhaar"
+        ]
+      },
+      {
+        "profileKey": "documents.pan",
+        "synonyms": [
+          "pan card",
+          "pan",
+          "pan upload",
+          "pan card upload",
+          "upload pan",
+          "upload pan card",
+          "pan card copy",
+          "copy of pan"
+        ]
+      },
+      {
+        "profileKey": "documents.transfer_certificate",
+        "synonyms": [
+          "transfer certificate",
+          "tc",
+          "college leaving certificate",
+          "clc",
+          "school leaving certificate",
+          "slc",
+          "upload tc",
+          "upload transfer certificate"
+        ]
+      },
+      {
+        "profileKey": "documents.income_certificate",
+        "synonyms": [
+          "income certificate",
+          "income certificate upload",
+          "upload income certificate",
+          "income certificate copy"
+        ]
+      },
+      {
+        "profileKey": "documents.caste_certificate",
+        "synonyms": [
+          "caste certificate",
+          "caste certificate upload",
+          "upload caste certificate",
+          "category certificate",
+          "upload category certificate",
+          "reservation certificate",
+          "obc/sc/st certificate",
+          "caste certificate copy"
+        ]
+      },
+      {
+        "profileKey": "education.12th.board",
+        "synonyms": [
+          "12th board",
+          "class 12 board",
+          "class xii board",
+          "12th standard board",
+          "board of 12th standard",
+          "board12",
+          "12th board/university",
+          "board name (12th)"
+        ]
+      },
+      {
+        "profileKey": "education.12th.percentage",
+        "synonyms": [
+          "12th percentage",
+          "class 12 percentage",
+          "class xii percentage",
+          "12th marks percentage",
+          "12th standard percentage",
+          "percent12",
+          "12th percentage (%)",
+          "percentage of marks in 12th",
+          "12th aggregate percentage"
+        ]
+      },
+      {
+        "profileKey": "education.12th.year",
+        "synonyms": [
+          "12th year of passing",
+          "12th passing year",
+          "class 12 passing year",
+          "year of passing 12th",
+          "year of passing (12th)",
+          "passing year of 12th",
+          "12th year of passing/appearing",
+          "year of passing/appearing (12th/equivalent)"
+        ]
+      }
+    ]
+  }
+]

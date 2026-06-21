@@ -1,0 +1,393 @@
+import { useState } from 'react';
+import { Save, User, Phone, MapPin, Users, GraduationCap, Lock, BookOpen, Settings2, CheckSquare } from 'lucide-react';
+import { saveProfile, loadProfile } from '../../storage/vault';
+import type { UserProfile } from '../../shared/types';
+import { useVault } from '../context/VaultContext';
+
+const EMPTY_PROFILE: UserProfile = {
+  id: crypto.randomUUID(),
+  createdAt: Date.now(),
+  updatedAt: Date.now(),
+  personal: {
+    fullName: '', firstName: '', middleName: '', lastName: '',
+    dob: '', gender: 'prefer_not_to_say', category: '',
+    nationality: 'Indian', religion: '', motherTongue: '',
+    aadhaarNumber: '',
+  },
+  contact:  { email: '', phone: '', alternatePhone: '' },
+  address:  { line1: '', line2: '', city: '', district: '', state: '', pincode: '', country: 'India' },
+  parents:  { fatherName: '', fatherOccupation: '', motherName: '', motherOccupation: '', annualIncome: '' },
+  education: [],
+  documents: [],
+  subjects: {
+    physics: '', chemistry: '', mathematics: '', biology: '',
+    cs: '', english: '', commerce: '', arts: ''
+  },
+  preferences: {
+    preference1: '', preference2: '', preference3: '',
+    universityPreference1: '', universityPreference2: '', universityPreference3: '',
+    examCentre: '', examMedium: ''
+  },
+  declarations: {
+    agreeDeclaration: 'true'
+  }
+};
+
+function Field({ id, label, value, onChange, type = 'text', placeholder = '' }: {
+  id: string; label: string; value: string; onChange: (v: string) => void;
+  type?: string; placeholder?: string;
+}) {
+  return (
+    <div className="form-group">
+      <label className="label" htmlFor={id}>{label}</label>
+      <input
+        id={id} type={type} className="input"
+        value={value} onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+function SelectField({ id, label, value, onChange, options }: {
+  id: string; label: string; value: string; onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <div className="form-group">
+      <label className="label" htmlFor={id}>{label}</label>
+      <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export default function ProfilePage() {
+  const { passphrase, setPassphrase, profile, setProfile, unlocked, setUnlocked } = useVault();
+  const [saving, setSaving]       = useState(false);
+  const [msg, setMsg]             = useState('');
+  const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academics' | 'preferences'>('personal');
+
+  const up = (section: 'personal' | 'contact' | 'address' | 'parents', key: string, value: string) => {
+    if (!profile) return;
+    setProfile({
+      ...profile,
+      [section]: { ...(profile[section] as unknown as Record<string, unknown>), [key]: value },
+    });
+  };
+
+  const upRecord = (section: 'subjects' | 'preferences' | 'declarations', key: string, value: string) => {
+    if (!profile) return;
+    setProfile({
+      ...profile,
+      [section]: { ...(profile[section] || {}), [key]: value },
+    });
+  };
+
+  const handleLoad = async () => {
+    try {
+      const loaded = await loadProfile(passphrase);
+      if (loaded) {
+        // Merge with empty structures to ensure nested properties exist
+        const merged: UserProfile = {
+          ...EMPTY_PROFILE,
+          ...loaded,
+          personal: { ...EMPTY_PROFILE.personal, ...loaded.personal },
+          contact: { ...EMPTY_PROFILE.contact, ...loaded.contact },
+          address: { ...EMPTY_PROFILE.address, ...loaded.address },
+          parents: { ...EMPTY_PROFILE.parents, ...loaded.parents },
+          subjects: { ...EMPTY_PROFILE.subjects, ...loaded.subjects },
+          preferences: { ...EMPTY_PROFILE.preferences, ...loaded.preferences },
+          declarations: { ...EMPTY_PROFILE.declarations, ...loaded.declarations },
+          education: loaded.education || [],
+        };
+        setProfile(merged);
+        setUnlocked(true);
+        setMsg('Profile loaded ✓');
+      }
+      else {
+        setProfile({ ...EMPTY_PROFILE });
+        setUnlocked(true);
+        setMsg('No profile yet — fill in your details below.');
+      }
+    } catch {
+      setMsg('Wrong passphrase. Try again.');
+    }
+  };
+
+  const handleSave = async () => {
+    if (!passphrase) { setMsg('Set a passphrase to encrypt your profile.'); return; }
+    if (!profile) return;
+    setSaving(true);
+    try {
+      await saveProfile({ ...profile, updatedAt: Date.now() }, passphrase);
+      setMsg('Profile saved & encrypted ✓');
+    } catch (e) {
+      setMsg(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally { setSaving(false); }
+  };
+
+  const upEdu12 = (key: 'board' | 'percentage' | 'year', value: string) => {
+    if (!profile) return;
+    const currentEdu = [...(profile.education || [])];
+    const index = currentEdu.findIndex((e) => e.level === '12th');
+    const updatedRecord = index >= 0
+      ? { ...currentEdu[index], [key]: value }
+      : { level: '12th' as const, board: '', percentage: '', year: '', [key]: value };
+
+    if (index >= 0) {
+      currentEdu[index] = updatedRecord;
+    } else {
+      currentEdu.push(updatedRecord);
+    }
+    setProfile({
+      ...profile,
+      education: currentEdu,
+    });
+  };
+
+  const currentProfile = profile || EMPTY_PROFILE;
+  const g = currentProfile.personal;
+  const c = currentProfile.contact;
+  const a = currentProfile.address;
+  const par = currentProfile.parents;
+  const sub = currentProfile.subjects || {};
+  const pref = currentProfile.preferences || {};
+  const dec = currentProfile.declarations || {};
+  const edu12 = currentProfile.education?.find((e) => e.level === '12th') || { level: '12th' as const, board: '', percentage: '', year: '' };
+
+  return (
+    <div className="page-container">
+      <div className="page-header">
+        <h1 className="page-title">Profile Vault</h1>
+        <p className="page-subtitle">Your data is encrypted with AES-256-GCM and never leaves your device.</p>
+      </div>
+
+      {!unlocked && (
+        <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
+          <div className="form-section-title"><Lock size={14} /> Unlock Vault</div>
+          <div style={{ display: 'flex', gap: '12px', marginTop: '12px' }}>
+            <input
+              id="profile-passphrase"
+              type="password"
+              className="input"
+              placeholder="Enter your passphrase (or set a new one)"
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleLoad()}
+            />
+            <button id="btn-unlock-profile" className="btn-primary" onClick={handleLoad} style={{ whiteSpace: 'nowrap' }}>
+              Unlock / Create
+            </button>
+          </div>
+          {msg && <p style={{ marginTop: '8px', fontSize: '13px', color: 'var(--clr-success)' }}>{msg}</p>}
+        </div>
+      )}
+
+      {unlocked && (
+        <>
+          {msg && (
+            <div style={{ padding: '12px 16px', background: 'rgba(16,185,129,0.1)', borderRadius: 'var(--radius-md)', marginBottom: '16px', fontSize: '13px', color: 'var(--clr-success)', border: '1px solid rgba(16,185,129,0.2)' }}>
+              {msg}
+            </div>
+          )}
+
+          {/* Navigation Tabs */}
+          <div className="tabs-container" style={{ display: 'flex', gap: '8px', marginBottom: '24px', background: 'rgba(0,0,0,0.2)', padding: '6px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', overflowX: 'auto' }}>
+            {[
+              { id: 'personal', label: 'Personal & Parents', icon: <User size={16} /> },
+              { id: 'contact', label: 'Contact & Address', icon: <Phone size={16} /> },
+              { id: 'academics', label: 'Academics & Marks', icon: <BookOpen size={16} /> },
+              { id: 'preferences', label: 'Preferences & Consent', icon: <Settings2 size={16} /> },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab.id as 'personal' | 'contact' | 'academics' | 'preferences')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 16px',
+                  border: 'none',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  background: activeTab === tab.id ? 'var(--gradient-brand)' : 'transparent',
+                  cursor: 'pointer',
+                  transition: 'all var(--dur-fast) var(--ease-smooth)',
+                  boxShadow: activeTab === tab.id ? '0 4px 12px rgba(124,58,237,0.3)' : 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Tab Contents */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', marginBottom: '24px' }}>
+            {activeTab === 'personal' && (
+              <>
+                {/* Personal */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><User size={14} /> Personal Information</div>
+                  <div className="form-grid">
+                    <Field id="firstName"  label="First Name"   value={g.firstName}  onChange={(v) => up('personal', 'firstName', v)} />
+                    <Field id="middleName" label="Middle Name"  value={g.middleName ?? ''} onChange={(v) => up('personal', 'middleName', v)} />
+                    <Field id="lastName"   label="Last Name"    value={g.lastName}   onChange={(v) => up('personal', 'lastName', v)} />
+                    <Field id="fullName"   label="Full Name"    value={g.fullName}   onChange={(v) => up('personal', 'fullName', v)} placeholder="As per Aadhaar / Marksheet" />
+                    <Field id="dob"        label="Date of Birth" value={g.dob}       onChange={(v) => up('personal', 'dob', v)} type="date" />
+                    <SelectField id="gender" label="Gender" value={g.gender} onChange={(v) => up('personal', 'gender', v)}
+                      options={[
+                        { value: 'male', label: 'Male' },
+                        { value: 'female', label: 'Female' },
+                        { value: 'other', label: 'Other' },
+                        { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+                      ]} />
+                    <Field id="category"  label="Category (General/OBC/SC/ST/EWS)" value={g.category}  onChange={(v) => up('personal', 'category', v)} />
+                    <Field id="nationality" label="Nationality" value={g.nationality} onChange={(v) => up('personal', 'nationality', v)} />
+                    <Field id="aadhaarNumber" label="Aadhaar Number" value={g.aadhaarNumber ?? ''} onChange={(v) => up('personal', 'aadhaarNumber', v)} placeholder="XXXX-XXXX-XXXX" />
+                  </div>
+                </div>
+
+                {/* Parents */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><Users size={14} /> Parent / Guardian Info</div>
+                  <div className="form-grid">
+                    <Field id="fatherName"       label="Father's Name"       value={par.fatherName}           onChange={(v) => up('parents', 'fatherName', v)} />
+                    <Field id="fatherOccupation" label="Father's Occupation" value={par.fatherOccupation ?? ''} onChange={(v) => up('parents', 'fatherOccupation', v)} />
+                    <Field id="motherName"       label="Mother's Name"       value={par.motherName}           onChange={(v) => up('parents', 'motherName', v)} />
+                    <Field id="motherOccupation" label="Mother's Occupation" value={par.motherOccupation ?? ''} onChange={(v) => up('parents', 'motherOccupation', v)} />
+                    <Field id="annualIncome"     label="Annual Family Income" value={par.annualIncome ?? ''}  onChange={(v) => up('parents', 'annualIncome', v)} />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'contact' && (
+              <>
+                {/* Contact */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><Phone size={14} /> Contact Information</div>
+                  <div className="form-grid">
+                    <Field id="email"          label="Email Address"    value={c.email}          onChange={(v) => up('contact', 'email', v)} type="email" />
+                    <Field id="phone"          label="Mobile Number"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" />
+                    <Field id="alternatePhone" label="Alternate Mobile" value={c.alternatePhone ?? ''} onChange={(v) => up('contact', 'alternatePhone', v)} type="tel" />
+                  </div>
+                </div>
+
+                {/* Address */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><MapPin size={14} /> Address</div>
+                  <div className="form-grid">
+                    <Field id="addr-line1"   label="Address Line 1" value={a.line1}    onChange={(v) => up('address', 'line1', v)} />
+                    <Field id="addr-line2"   label="Address Line 2" value={a.line2 ?? ''} onChange={(v) => up('address', 'line2', v)} />
+                    <Field id="addr-city"    label="City"           value={a.city}     onChange={(v) => up('address', 'city', v)} />
+                    <Field id="addr-dist"    label="District"       value={a.district} onChange={(v) => up('address', 'district', v)} />
+                    <Field id="addr-state"   label="State"          value={a.state}    onChange={(v) => up('address', 'state', v)} />
+                    <Field id="addr-pin"     label="Pincode"        value={a.pincode}  onChange={(v) => up('address', 'pincode', v)} />
+                    <Field id="addr-country" label="Country"        value={a.country}  onChange={(v) => up('address', 'country', v)} />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'academics' && (
+              <>
+                {/* Academic Profile (12th Standard) */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><GraduationCap size={14} /> Academic Profile (12th Standard)</div>
+                  <div className="form-grid">
+                    <Field
+                      id="edu-board-12"
+                      label="12th Board"
+                      value={edu12.board ?? ''}
+                      onChange={(v) => upEdu12('board', v)}
+                      placeholder="e.g. State Board, CBSE, ICSE"
+                    />
+                    <Field
+                      id="edu-percent-12"
+                      label="12th Percentage (%)"
+                      value={edu12.percentage ?? ''}
+                      onChange={(v) => upEdu12('percentage', v)}
+                      placeholder="e.g. 90"
+                    />
+                    <Field
+                      id="edu-year-12"
+                      label="Year of Passing"
+                      value={edu12.year ?? ''}
+                      onChange={(v) => upEdu12('year', v)}
+                      placeholder="e.g. 2024"
+                    />
+                  </div>
+                </div>
+
+                {/* Subject Scores */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><BookOpen size={14} /> Subject Marks / Percentages (12th / CUET)</div>
+                  <div className="form-grid">
+                    <Field id="sub-physics" label="Physics Score" value={sub.physics ?? ''} onChange={(v) => upRecord('subjects', 'physics', v)} placeholder="e.g. 95" />
+                    <Field id="sub-chemistry" label="Chemistry Score" value={sub.chemistry ?? ''} onChange={(v) => upRecord('subjects', 'chemistry', v)} placeholder="e.g. 92" />
+                    <Field id="sub-mathematics" label="Mathematics Score" value={sub.mathematics ?? ''} onChange={(v) => upRecord('subjects', 'mathematics', v)} placeholder="e.g. 98" />
+                    <Field id="sub-biology" label="Biology Score" value={sub.biology ?? ''} onChange={(v) => upRecord('subjects', 'biology', v)} placeholder="e.g. 89" />
+                    <Field id="sub-cs" label="Computer Science (CS) Score" value={sub.cs ?? ''} onChange={(v) => upRecord('subjects', 'cs', v)} placeholder="e.g. 96" />
+                    <Field id="sub-english" label="English Score" value={sub.english ?? ''} onChange={(v) => upRecord('subjects', 'english', v)} placeholder="e.g. 90" />
+                    <Field id="sub-commerce" label="Commerce Score" value={sub.commerce ?? ''} onChange={(v) => upRecord('subjects', 'commerce', v)} placeholder="e.g. 94" />
+                    <Field id="sub-arts" label="Arts Score" value={sub.arts ?? ''} onChange={(v) => upRecord('subjects', 'arts', v)} placeholder="e.g. 91" />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {activeTab === 'preferences' && (
+              <>
+                {/* Exam Preferences */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><Settings2 size={14} /> Exam & College Preferences</div>
+                  <div className="form-grid">
+                    <Field id="pref-1" label="Course Preference 1" value={pref.preference1 ?? ''} onChange={(v) => upRecord('preferences', 'preference1', v)} placeholder="e.g. B.Tech Computer Science" />
+                    <Field id="pref-2" label="Course Preference 2" value={pref.preference2 ?? ''} onChange={(v) => upRecord('preferences', 'preference2', v)} placeholder="e.g. B.Tech Information Technology" />
+                    <Field id="pref-3" label="Course Preference 3" value={pref.preference3 ?? ''} onChange={(v) => upRecord('preferences', 'preference3', v)} placeholder="e.g. B.Sc Electronics" />
+                    <Field id="univ-pref-1" label="University Preference 1" value={pref.universityPreference1 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference1', v)} placeholder="e.g. Delhi University" />
+                    <Field id="univ-pref-2" label="University Preference 2" value={pref.universityPreference2 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference2', v)} placeholder="e.g. BHU" />
+                    <Field id="univ-pref-3" label="University Preference 3" value={pref.universityPreference3 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference3', v)} placeholder="e.g. JNU" />
+                    <Field id="pref-centre" label="Preferred Exam Centre" value={pref.examCentre ?? ''} onChange={(v) => upRecord('preferences', 'examCentre', v)} placeholder="e.g. New Delhi" />
+                    <Field id="pref-medium" label="Medium of Exam" value={pref.examMedium ?? ''} onChange={(v) => upRecord('preferences', 'examMedium', v)} placeholder="e.g. English" />
+                  </div>
+                </div>
+
+                {/* Declarations */}
+                <div className="glass-card form-section">
+                  <div className="form-section-title"><CheckSquare size={14} /> Declaration & Consent Rules</div>
+                  <div className="form-grid">
+                    <SelectField id="dec-agree" label="Auto-check Declaration Checkboxes?" value={dec.agreeDeclaration ?? 'true'} onChange={(v) => upRecord('declarations', 'agreeDeclaration', v)}
+                      options={[
+                        { value: 'true', label: 'Yes (Recommended)' },
+                        { value: 'false', label: 'No' },
+                      ]} />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Save */}
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginTop: '16px' }}>
+            <button id="btn-save-profile" className="btn-primary" onClick={handleSave} disabled={saving}>
+              <Save size={14} />
+              {saving ? 'Encrypting & Saving…' : 'Save Profile'}
+            </button>
+            <GraduationCap size={14} color="var(--text-muted)" />
+            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              Encrypted with AES-256-GCM · Stored locally only
+            </span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
