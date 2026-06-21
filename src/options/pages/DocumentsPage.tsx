@@ -71,6 +71,7 @@ export default function DocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg]             = useState('');
   const [showAadhaarConsent, setShowAadhaarConsent] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   
   // Other Document Prompt
@@ -110,7 +111,7 @@ export default function DocumentsPage() {
     if (selectedType !== 'other') {
       const typeExists = docs.some((d) => d.type === selectedType);
       if (typeExists) {
-        setMsg('This document type has already been uploaded. Please remove the existing document before uploading a new one.');
+        setShowDuplicateModal(true);
         return;
       }
     }
@@ -247,6 +248,29 @@ export default function DocumentsPage() {
         </div>
       )}
 
+      {/* Duplicate Document Modal */}
+      {showDuplicateModal && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100,
+        }}>
+          <div className="glass-card" style={{ maxWidth: '500px', padding: '32px', margin: '16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
+              <AlertTriangle size={24} color="var(--clr-danger)" />
+              <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Document Already Exists</h2>
+            </div>
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: '24px' }}>
+              This document type has already been uploaded. Please remove the existing document before uploading a new one.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button className="btn-primary" onClick={() => setShowDuplicateModal(false)}>
+                Acknowledge
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Other Document Type Prompt */}
       {showOtherPrompt && (
         <div style={{
@@ -295,7 +319,7 @@ export default function DocumentsPage() {
 
                   const nameExists = docs.some((d) => d.type === 'other' && d.customName === nameToSave);
                   if (nameExists) {
-                    setMsg('This document type has already been uploaded. Please remove the existing document before uploading a new one.');
+                    setShowDuplicateModal(true);
                     setShowOtherPrompt(false);
                     setPendingFile(null);
                     return;

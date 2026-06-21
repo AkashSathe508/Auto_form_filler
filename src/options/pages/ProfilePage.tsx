@@ -37,17 +37,21 @@ const EMPTY_PROFILE: UserProfile = {
   }
 };
 
-function Field({ id, label, value, onChange, type = 'text', placeholder = '', error }: {
+function Field({ id, label, value, onChange, type = 'text', placeholder = '', error, maxLength, pattern }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
-  type?: string; placeholder?: string; error?: string;
+  type?: string; placeholder?: string; error?: string; maxLength?: number; pattern?: string;
 }) {
   return (
     <div className="form-group">
       <label className="label" htmlFor={id} style={error ? { color: 'var(--clr-danger, #ef4444)' } : {}}>{label}</label>
       <input
         id={id} type={type} className={`input ${error ? 'input-error' : ''}`}
-        value={value} onChange={(e) => onChange(e.target.value)}
+        value={value} onChange={(e) => {
+          if (pattern && e.target.value !== '' && !new RegExp(pattern).test(e.target.value)) return;
+          onChange(e.target.value);
+        }}
         placeholder={placeholder}
+        maxLength={maxLength}
         style={error ? { borderColor: 'var(--clr-danger, #ef4444)' } : {}}
       />
       {error && <span style={{ color: 'var(--clr-danger, #ef4444)', fontSize: '12px', marginTop: '4px', display: 'block' }}>{error}</span>}
@@ -76,6 +80,7 @@ export default function ProfilePage() {
   const [msg, setMsg]             = useState('');
   const [errors, setErrors]       = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academics' | 'preferences'>('personal');
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
 
   const up = (section: 'personal' | 'contact' | 'address' | 'parents', key: string, value: string) => {
     if (!profile) return;
@@ -145,6 +150,25 @@ export default function ProfilePage() {
     if (!p.category?.trim()) newErrors.category = 'Category is required';
     if (!p.aadhaarNumber?.trim()) newErrors.aadhaarNumber = 'Identity Number is required';
 
+    const edu12Validate = profile.education?.find((e) => e.level === '12th') || { level: '12th' as const, board: '', percentage: '', year: '' };
+    
+    // Strict Format Validations
+    if (c.phone && !/^\d{10}$/.test(c.phone)) newErrors.phone = 'Mobile Number must be exactly 10 digits';
+    if (p.aadhaarNumber && !/^\d{12}$/.test(p.aadhaarNumber)) newErrors.aadhaarNumber = 'Aadhaar Number must be exactly 12 digits';
+    
+    if (edu12Validate.percentage) {
+      const pVal = parseFloat(edu12Validate.percentage);
+      if (isNaN(pVal) || pVal < 0 || pVal > 100) newErrors.percentage = 'Percentage must be between 0 and 100';
+    }
+    
+    if (edu12Validate.year) {
+      const year = parseInt(edu12Validate.year);
+      const currYear = new Date().getFullYear();
+      if (!/^\d{4}$/.test(edu12Validate.year) || isNaN(year) || year < 1950 || year > currYear) {
+        newErrors.year = `Year of Passing must be between 1950 and ${currYear}`;
+      }
+    }
+
     const prefs = profile.preferences || {};
     const centres = [prefs.examCentre1, prefs.examCentre2, prefs.examCentre3, prefs.examCentre4, prefs.examCentre5].filter(Boolean);
     const uniqueCentres = new Set(centres);
@@ -154,16 +178,27 @@ export default function ProfilePage() {
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
-      setMsg('Please fill in all mandatory fields before saving.');
+      setMsg('Please fix the highlighted errors before saving.');
       // Auto-switch to the tab with the first error to help user
       if (newErrors.fullName || newErrors.dob || newErrors.gender || newErrors.category || newErrors.aadhaarNumber) {
         setActiveTab('personal');
       } else if (newErrors.email || newErrors.phone || newErrors.line1 || newErrors.state || newErrors.district) {
         setActiveTab('contact');
+      } else if (newErrors.percentage || newErrors.year) {
+        setActiveTab('academics');
       } else if (newErrors.examCentres) {
         setActiveTab('preferences');
         setMsg(newErrors.examCentres);
       }
+      
+      // Auto-focus the first invalid field
+      setTimeout(() => {
+        const firstErrorElement = document.querySelector('.input-error') as HTMLElement;
+        if (firstErrorElement) {
+          firstErrorElement.focus();
+        }
+      }, 100);
+      
       return;
     }
 
@@ -172,6 +207,8 @@ export default function ProfilePage() {
     try {
       await saveProfile({ ...profile, updatedAt: Date.now() }, passphrase);
       setMsg('Profile saved & encrypted ✓');
+      setShowSuccessToast(true);
+      setTimeout(() => setShowSuccessToast(false), 3000);
     } catch (e) {
       setMsg(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally { setSaving(false); }
@@ -241,8 +278,22 @@ export default function ProfilePage() {
 
       {unlocked && (
         <>
-          {msg && (
-            <div style={{ padding: '12px 16px', background: 'rgba(16,185,129,0.1)', borderRadius: 'var(--radius-md)', marginBottom: '16px', fontSize: '13px', color: 'var(--clr-success)', border: '1px solid rgba(16,185,129,0.2)' }}>
+          {/* Success Toast */}
+          {showSuccessToast && (
+            <div style={{
+              position: 'fixed', bottom: '24px', right: '24px', zIndex: 1000,
+              background: 'var(--surface-1)', border: '1px solid var(--border-glow)',
+              boxShadow: '0 8px 32px rgba(124,58,237,0.2)', padding: '16px 24px', borderRadius: 'var(--radius-md)',
+              display: 'flex', alignItems: 'center', gap: '12px',
+              animation: 'fade-in var(--dur-med) var(--ease-spring)'
+            }}>
+              <CheckSquare size={20} color="var(--clr-success)" />
+              <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>Profile saved successfully.</span>
+            </div>
+          )}
+
+          {msg && !showSuccessToast && (
+            <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.1)', borderRadius: 'var(--radius-md)', marginBottom: '16px', fontSize: '13px', color: 'var(--clr-danger)', border: '1px solid rgba(239,68,68,0.2)' }}>
               {msg}
             </div>
           )}
@@ -305,7 +356,7 @@ export default function ProfilePage() {
                       ]} />
                     <Field id="category"  label="Category (General/OBC/SC/ST/EWS) *" value={g.category}  onChange={(v) => up('personal', 'category', v)} error={errors.category} />
                     <Field id="nationality" label="Nationality" value={g.nationality} onChange={(v) => up('personal', 'nationality', v)} />
-                    <Field id="aadhaarNumber" label="Aadhaar Number *" value={g.aadhaarNumber ?? ''} onChange={(v) => up('personal', 'aadhaarNumber', v)} placeholder="XXXX-XXXX-XXXX" error={errors.aadhaarNumber} />
+                    <Field id="aadhaarNumber" label="Aadhaar Number *" value={g.aadhaarNumber ?? ''} onChange={(v) => up('personal', 'aadhaarNumber', v)} placeholder="12-digit number" error={errors.aadhaarNumber} maxLength={12} pattern="^\d*$" />
                   </div>
                 </div>
 
@@ -330,8 +381,8 @@ export default function ProfilePage() {
                   <div className="form-section-title"><Phone size={14} /> Contact Information</div>
                   <div className="form-grid">
                     <Field id="email"          label="Email Address *"    value={c.email}          onChange={(v) => up('contact', 'email', v)} type="email" error={errors.email} />
-                    <Field id="phone"          label="Mobile Number *"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" error={errors.phone} />
-                    <Field id="alternatePhone" label="Alternate Mobile" value={c.alternatePhone ?? ''} onChange={(v) => up('contact', 'alternatePhone', v)} type="tel" />
+                    <Field id="phone"          label="Mobile Number *"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" error={errors.phone} maxLength={10} pattern="^\d*$" />
+                    <Field id="alternatePhone" label="Alternate Mobile" value={c.alternatePhone ?? ''} onChange={(v) => up('contact', 'alternatePhone', v)} type="tel" maxLength={10} pattern="^\d*$" />
                   </div>
                 </div>
 
@@ -369,7 +420,10 @@ export default function ProfilePage() {
                       label="12th Percentage (%)"
                       value={edu12.percentage ?? ''}
                       onChange={(v) => upEdu12('percentage', v)}
-                      placeholder="e.g. 90"
+                      placeholder="e.g. 90.5"
+                      error={errors.percentage}
+                      pattern="^[0-9.]*$"
+                      maxLength={6}
                     />
                     <Field
                       id="edu-year-12"
@@ -377,6 +431,9 @@ export default function ProfilePage() {
                       value={edu12.year ?? ''}
                       onChange={(v) => upEdu12('year', v)}
                       placeholder="e.g. 2024"
+                      error={errors.year}
+                      maxLength={4}
+                      pattern="^\d*$"
                     />
                   </div>
                 </div>
