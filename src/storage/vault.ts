@@ -6,7 +6,7 @@
 //    of sensitive personal data)
 //  - All profile data is stored as EncryptedPayload
 //  - Document blobs are stored separately (keyed by DocumentRef.id)
-//  - Plain config (e.g., theme, onboarding flags) is stored unencrypted
+//  - Plain config (e.g., onboarding flags) is stored unencrypted
 // ============================================================
 
 import type { EncryptedPayload, UserProfile, DocumentRef } from '../shared/types';
@@ -25,14 +25,12 @@ const KEYS = {
 // ── Config (Unencrypted) ──────────────────────────────────────
 
 export interface AppConfig {
-  theme: 'dark' | 'light' | 'system';
   fuzzyThreshold: number;   // default 0.3
   onboardingComplete: boolean;
   hasPassphrase: boolean;   // sentinel — never store the passphrase itself
 }
 
 const DEFAULT_CONFIG: AppConfig = {
-  theme: 'dark',
   fuzzyThreshold: 0.3,
   onboardingComplete: false,
   hasPassphrase: false,
@@ -40,13 +38,11 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export async function getConfig(): Promise<AppConfig> {
   const result = await chrome.storage.local.get(KEYS.CONFIG);
-  console.log(`[Theme Trace] getConfig loaded on startup/render. Theme value:`, result[KEYS.CONFIG]?.theme);
   return { ...DEFAULT_CONFIG, ...(result[KEYS.CONFIG] as Partial<AppConfig>) };
 }
 
 export async function setConfig(updates: Partial<AppConfig>): Promise<void> {
   const current = await getConfig();
-  console.log(`[Theme Trace] Theme value is persisted to storage:`, updates.theme);
   await chrome.storage.local.set({ [KEYS.CONFIG]: { ...current, ...updates } });
 }
 

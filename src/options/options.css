@@ -8,18 +8,19 @@
 
 /* ── Sidebar ──────────────────────────────────────────────── */
 .sidebar {
-  width: 240px;
+  width: 260px;
   flex-shrink: 0;
-  background: var(--surface-1);
-  border-right: 1px solid var(--border-subtle);
+  background: #09090B;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
   display: flex;
   flex-direction: column;
-  padding: 20px 12px;
-  gap: 4px;
+  padding: 24px 12px;
+  gap: 0;
   position: sticky;
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  color: #F8FAFC;
 }
 
 .sidebar-logo {

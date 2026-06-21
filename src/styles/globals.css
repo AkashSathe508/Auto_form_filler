@@ -1,6 +1,8 @@
 /* AutoFormFiller — Global Design System */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
 /* ── Design Tokens ─────────────────────────────────────────── */
 :root {
@@ -16,20 +18,20 @@
   --gradient-glow: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.15) 0%, transparent 70%);
 
   /* Surfaces */
-  --surface-0: #111118;
-  --surface-1: #111118;
-  --surface-2: #1a1a26;
-  --surface-3: #22223a;
-  --surface-card: rgba(26, 26, 38, 0.7);
+  --surface-0: #09090B;
+  --surface-1: #111827;
+  --surface-2: #1f2937;
+  --surface-3: #374151;
+  --surface-card: #111827;
 
   /* Text */
-  --text-primary: #f0f0ff;
-  --text-secondary: #a0a0c0;
-  --text-muted: #6060a0;
-  --text-accent: #a78bfa;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748b;
+  --text-accent: #7C3AED;
 
   /* Borders */
-  --border-subtle: rgba(124, 58, 237, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --border-glow: rgba(124, 58, 237, 0.4);
 
   /* Status Colors */
@@ -52,28 +54,6 @@
   --dur-slow: 400ms;
 }
 
-:root[data-theme="light"] {
-  /* Surfaces */
-  --surface-0: #f8fafc;
-  --surface-1: #ffffff;
-  --surface-2: #f1f5f9;
-  --surface-3: #e2e8f0;
-  --surface-card: rgba(255, 255, 255, 0.85);
-
-  /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-accent: #6d28d9;
-
-  /* Borders */
-  --border-subtle: rgba(0, 0, 0, 0.1);
-  --border-glow: rgba(124, 58, 237, 0.3);
-
-  /* Gradients */
-  --gradient-glass: linear-gradient(135deg, rgba(0, 0, 0, 0.02) 0%, rgba(0, 0, 0, 0.05) 100%);
-  --gradient-glow: radial-gradient(ellipse at center, rgba(124, 58, 237, 0.08) 0%, transparent 70%);
-}
 
 /* ── Reset ─────────────────────────────────────────────────── */
 *,
@@ -95,30 +75,20 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   min-height: 100vh;
-  background-image: var(--gradient-glow);
-  background-attachment: fixed;
 }
 
-/* ── Glassmorphism Card ─────────────────────────────────────── */
+/* ── Solid Card ─────────────────────────────────────── */
 .glass-card {
   background: var(--surface-card);
-  backdrop-filter: blur(20px) saturate(190%);
-  -webkit-backdrop-filter: blur(20px) saturate(190%);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
-    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   transition: transform var(--dur-med) var(--ease-smooth), border-color var(--dur-med) var(--ease-smooth), box-shadow var(--dur-med) var(--ease-smooth);
 }
 
 .glass-card:hover {
-  border-color: var(--border-glow);
-  box-shadow:
-    0 12px 36px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(124, 58, 237, 0.15) inset,
-    0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
 /* ── Gradient Button ────────────────────────────────────────── */
