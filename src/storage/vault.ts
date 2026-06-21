@@ -40,11 +40,13 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export async function getConfig(): Promise<AppConfig> {
   const result = await chrome.storage.local.get(KEYS.CONFIG);
+  console.log(`[Theme Trace] getConfig loaded on startup/render. Theme value:`, result[KEYS.CONFIG]?.theme);
   return { ...DEFAULT_CONFIG, ...(result[KEYS.CONFIG] as Partial<AppConfig>) };
 }
 
 export async function setConfig(updates: Partial<AppConfig>): Promise<void> {
   const current = await getConfig();
+  console.log(`[Theme Trace] Theme value is persisted to storage:`, updates.theme);
   await chrome.storage.local.set({ [KEYS.CONFIG]: { ...current, ...updates } });
 }
 

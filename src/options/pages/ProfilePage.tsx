@@ -3,6 +3,7 @@ import { Save, User, Phone, MapPin, Users, GraduationCap, Lock, BookOpen, Settin
 import { saveProfile, loadProfile } from '../../storage/vault';
 import type { UserProfile } from '../../shared/types';
 import { useVault } from '../context/VaultContext';
+import { INDIA_STATES, INDIA_STATES_DISTRICTS } from '../../shared/indiaStatesDistricts';
 
 
 const EMPTY_PROFILE: UserProfile = {
@@ -27,7 +28,9 @@ const EMPTY_PROFILE: UserProfile = {
   preferences: {
     preference1: '', preference2: '', preference3: '',
     universityPreference1: '', universityPreference2: '', universityPreference3: '',
-    examCentre: '', examMedium: ''
+    examState: '',
+    examCentre1: '', examCentre2: '', examCentre3: '', examCentre4: '', examCentre5: '',
+    examMedium: ''
   },
   declarations: {
     agreeDeclaration: 'true'
@@ -142,6 +145,13 @@ export default function ProfilePage() {
     if (!p.category?.trim()) newErrors.category = 'Category is required';
     if (!p.aadhaarNumber?.trim()) newErrors.aadhaarNumber = 'Identity Number is required';
 
+    const prefs = profile.preferences || {};
+    const centres = [prefs.examCentre1, prefs.examCentre2, prefs.examCentre3, prefs.examCentre4, prefs.examCentre5].filter(Boolean);
+    const uniqueCentres = new Set(centres);
+    if (uniqueCentres.size !== centres.length) {
+      newErrors.examCentres = 'Please select unique exam centres. Duplicate selections are not allowed.';
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       setMsg('Please fill in all mandatory fields before saving.');
@@ -150,6 +160,9 @@ export default function ProfilePage() {
         setActiveTab('personal');
       } else if (newErrors.email || newErrors.phone || newErrors.line1 || newErrors.state || newErrors.district) {
         setActiveTab('contact');
+      } else if (newErrors.examCentres) {
+        setActiveTab('preferences');
+        setMsg(newErrors.examCentres);
       }
       return;
     }
@@ -192,6 +205,11 @@ export default function ProfilePage() {
   const pref = currentProfile.preferences || {};
   const dec = currentProfile.declarations || {};
   const edu12 = currentProfile.education?.find((e) => e.level === '12th') || { level: '12th' as const, board: '', percentage: '', year: '' };
+
+  const autoState = INDIA_STATES.includes(a.state) ? a.state : '';
+  const currentExamState = pref.examState || autoState;
+  const availableDistricts = currentExamState ? INDIA_STATES_DISTRICTS[currentExamState] || [] : [];
+  const districtOptions = [{ value: '', label: 'Select Centre' }, ...availableDistricts.map(d => ({ value: d, label: d }))];
 
   return (
     <div className="page-container">
@@ -392,7 +410,16 @@ export default function ProfilePage() {
                     <Field id="univ-pref-1" label="University Preference 1" value={pref.universityPreference1 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference1', v)} placeholder="e.g. Delhi University" />
                     <Field id="univ-pref-2" label="University Preference 2" value={pref.universityPreference2 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference2', v)} placeholder="e.g. BHU" />
                     <Field id="univ-pref-3" label="University Preference 3" value={pref.universityPreference3 ?? ''} onChange={(v) => upRecord('preferences', 'universityPreference3', v)} placeholder="e.g. JNU" />
-                    <Field id="pref-centre" label="Preferred Exam Centre" value={pref.examCentre ?? ''} onChange={(v) => upRecord('preferences', 'examCentre', v)} placeholder="e.g. New Delhi" />
+                    
+                    <SelectField id="pref-exam-state" label="Exam State" value={currentExamState} onChange={(v) => upRecord('preferences', 'examState', v)}
+                      options={[{ value: '', label: 'Select State' }, ...INDIA_STATES.map(s => ({ value: s, label: s }))]} />
+                    
+                    <SelectField id="pref-centre-1" label="Exam Centre Preference 1" value={pref.examCentre1 ?? ''} onChange={(v) => upRecord('preferences', 'examCentre1', v)} options={districtOptions} error={errors.examCentres && [pref.examCentre1, pref.examCentre2, pref.examCentre3, pref.examCentre4, pref.examCentre5].filter(c => c === pref.examCentre1).length > 1 ? "Duplicate" : ""} />
+                    <SelectField id="pref-centre-2" label="Exam Centre Preference 2" value={pref.examCentre2 ?? ''} onChange={(v) => upRecord('preferences', 'examCentre2', v)} options={districtOptions} error={errors.examCentres && [pref.examCentre1, pref.examCentre2, pref.examCentre3, pref.examCentre4, pref.examCentre5].filter(c => c === pref.examCentre2).length > 1 ? "Duplicate" : ""} />
+                    <SelectField id="pref-centre-3" label="Exam Centre Preference 3" value={pref.examCentre3 ?? ''} onChange={(v) => upRecord('preferences', 'examCentre3', v)} options={districtOptions} error={errors.examCentres && [pref.examCentre1, pref.examCentre2, pref.examCentre3, pref.examCentre4, pref.examCentre5].filter(c => c === pref.examCentre3).length > 1 ? "Duplicate" : ""} />
+                    <SelectField id="pref-centre-4" label="Exam Centre Preference 4" value={pref.examCentre4 ?? ''} onChange={(v) => upRecord('preferences', 'examCentre4', v)} options={districtOptions} error={errors.examCentres && [pref.examCentre1, pref.examCentre2, pref.examCentre3, pref.examCentre4, pref.examCentre5].filter(c => c === pref.examCentre4).length > 1 ? "Duplicate" : ""} />
+                    <SelectField id="pref-centre-5" label="Exam Centre Preference 5" value={pref.examCentre5 ?? ''} onChange={(v) => upRecord('preferences', 'examCentre5', v)} options={districtOptions} error={errors.examCentres && [pref.examCentre1, pref.examCentre2, pref.examCentre3, pref.examCentre4, pref.examCentre5].filter(c => c === pref.examCentre5).length > 1 ? "Duplicate" : ""} />
+
                     <Field id="pref-medium" label="Medium of Exam" value={pref.examMedium ?? ''} onChange={(v) => upRecord('preferences', 'examMedium', v)} placeholder="e.g. English" />
                   </div>
                 </div>

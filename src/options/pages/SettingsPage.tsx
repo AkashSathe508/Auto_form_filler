@@ -24,7 +24,9 @@ export default function SettingsPage() {
 
   const update = async (key: keyof AppConfig, value: AppConfig[keyof AppConfig]) => {
     if (!config) return;
+    console.log(`[Theme Trace] Theme selection event fires. key=${key}, value=${value}`);
     const next = { ...config, [key]: value };
+    console.log(`[Theme Trace] Theme state changes locally to: ${next.theme}`);
     setLocalConfig(next);
     await setConfig({ [key]: value });
   };
