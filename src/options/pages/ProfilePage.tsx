@@ -4,13 +4,14 @@ import { saveProfile, loadProfile } from '../../storage/vault';
 import type { UserProfile } from '../../shared/types';
 import { useVault } from '../context/VaultContext';
 
+
 const EMPTY_PROFILE: UserProfile = {
   id: crypto.randomUUID(),
   createdAt: Date.now(),
   updatedAt: Date.now(),
   personal: {
     fullName: '', firstName: '', middleName: '', lastName: '',
-    dob: '', gender: 'prefer_not_to_say', category: '',
+    dob: '', gender: '', category: '',
     nationality: 'Indian', religion: '', motherTongue: '',
     aadhaarNumber: '',
   },
@@ -33,32 +34,35 @@ const EMPTY_PROFILE: UserProfile = {
   }
 };
 
-function Field({ id, label, value, onChange, type = 'text', placeholder = '' }: {
+function Field({ id, label, value, onChange, type = 'text', placeholder = '', error }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
-  type?: string; placeholder?: string;
+  type?: string; placeholder?: string; error?: string;
 }) {
   return (
     <div className="form-group">
-      <label className="label" htmlFor={id}>{label}</label>
+      <label className="label" htmlFor={id} style={error ? { color: 'var(--clr-danger, #ef4444)' } : {}}>{label}</label>
       <input
-        id={id} type={type} className="input"
+        id={id} type={type} className={`input ${error ? 'input-error' : ''}`}
         value={value} onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        style={error ? { borderColor: 'var(--clr-danger, #ef4444)' } : {}}
       />
+      {error && <span style={{ color: 'var(--clr-danger, #ef4444)', fontSize: '12px', marginTop: '4px', display: 'block' }}>{error}</span>}
     </div>
   );
 }
 
-function SelectField({ id, label, value, onChange, options }: {
+function SelectField({ id, label, value, onChange, options, error }: {
   id: string; label: string; value: string; onChange: (v: string) => void;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string }[]; error?: string;
 }) {
   return (
     <div className="form-group">
-      <label className="label" htmlFor={id}>{label}</label>
-      <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <label className="label" htmlFor={id} style={error ? { color: 'var(--clr-danger, #ef4444)' } : {}}>{label}</label>
+      <select id={id} className={`input ${error ? 'input-error' : ''}`} value={value} onChange={(e) => onChange(e.target.value)} style={error ? { borderColor: 'var(--clr-danger, #ef4444)' } : {}}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+      {error && <span style={{ color: 'var(--clr-danger, #ef4444)', fontSize: '12px', marginTop: '4px', display: 'block' }}>{error}</span>}
     </div>
   );
 }
@@ -67,6 +71,7 @@ export default function ProfilePage() {
   const { passphrase, setPassphrase, profile, setProfile, unlocked, setUnlocked } = useVault();
   const [saving, setSaving]       = useState(false);
   const [msg, setMsg]             = useState('');
+  const [errors, setErrors]       = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academics' | 'preferences'>('personal');
 
   const up = (section: 'personal' | 'contact' | 'address' | 'parents', key: string, value: string) => {
@@ -119,6 +124,37 @@ export default function ProfilePage() {
   const handleSave = async () => {
     if (!passphrase) { setMsg('Set a passphrase to encrypt your profile.'); return; }
     if (!profile) return;
+
+    // Validation
+    const newErrors: Record<string, string> = {};
+    const p = profile.personal || {};
+    const c = profile.contact || {};
+    const a = profile.address || {};
+
+    if (!p.fullName?.trim()) newErrors.fullName = 'Full Name is required';
+    if (!p.dob?.trim()) newErrors.dob = 'Date of Birth is required';
+    if (!p.gender?.trim()) newErrors.gender = 'Gender is required';
+    if (!c.email?.trim()) newErrors.email = 'Email Address is required';
+    if (!c.phone?.trim()) newErrors.phone = 'Mobile Number is required';
+    if (!a.line1?.trim()) newErrors.line1 = 'Address Line 1 is required';
+    if (!a.state?.trim()) newErrors.state = 'State is required';
+    if (!a.district?.trim()) newErrors.district = 'District is required';
+    if (!p.category?.trim()) newErrors.category = 'Category is required';
+    if (!p.aadhaarNumber?.trim()) newErrors.aadhaarNumber = 'Identity Number is required';
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setMsg('Please fill in all mandatory fields before saving.');
+      // Auto-switch to the tab with the first error to help user
+      if (newErrors.fullName || newErrors.dob || newErrors.gender || newErrors.category || newErrors.aadhaarNumber) {
+        setActiveTab('personal');
+      } else if (newErrors.email || newErrors.phone || newErrors.line1 || newErrors.state || newErrors.district) {
+        setActiveTab('contact');
+      }
+      return;
+    }
+
+    setErrors({});
     setSaving(true);
     try {
       await saveProfile({ ...profile, updatedAt: Date.now() }, passphrase);
@@ -239,18 +275,19 @@ export default function ProfilePage() {
                     <Field id="firstName"  label="First Name"   value={g.firstName}  onChange={(v) => up('personal', 'firstName', v)} />
                     <Field id="middleName" label="Middle Name"  value={g.middleName ?? ''} onChange={(v) => up('personal', 'middleName', v)} />
                     <Field id="lastName"   label="Last Name"    value={g.lastName}   onChange={(v) => up('personal', 'lastName', v)} />
-                    <Field id="fullName"   label="Full Name"    value={g.fullName}   onChange={(v) => up('personal', 'fullName', v)} placeholder="As per Aadhaar / Marksheet" />
-                    <Field id="dob"        label="Date of Birth" value={g.dob}       onChange={(v) => up('personal', 'dob', v)} type="date" />
-                    <SelectField id="gender" label="Gender" value={g.gender} onChange={(v) => up('personal', 'gender', v)}
+                    <Field id="fullName"   label="Full Name *"  value={g.fullName}   onChange={(v) => up('personal', 'fullName', v)} placeholder="As per Aadhaar / Marksheet" error={errors.fullName} />
+                    <Field id="dob"        label="Date of Birth *" value={g.dob}       onChange={(v) => up('personal', 'dob', v)} type="date" error={errors.dob} />
+                    <SelectField id="gender" label="Gender *" value={g.gender} onChange={(v) => up('personal', 'gender', v)} error={errors.gender}
                       options={[
+                        { value: '', label: 'Select Gender' },
                         { value: 'male', label: 'Male' },
                         { value: 'female', label: 'Female' },
                         { value: 'other', label: 'Other' },
                         { value: 'prefer_not_to_say', label: 'Prefer not to say' },
                       ]} />
-                    <Field id="category"  label="Category (General/OBC/SC/ST/EWS)" value={g.category}  onChange={(v) => up('personal', 'category', v)} />
+                    <Field id="category"  label="Category (General/OBC/SC/ST/EWS) *" value={g.category}  onChange={(v) => up('personal', 'category', v)} error={errors.category} />
                     <Field id="nationality" label="Nationality" value={g.nationality} onChange={(v) => up('personal', 'nationality', v)} />
-                    <Field id="aadhaarNumber" label="Aadhaar Number" value={g.aadhaarNumber ?? ''} onChange={(v) => up('personal', 'aadhaarNumber', v)} placeholder="XXXX-XXXX-XXXX" />
+                    <Field id="aadhaarNumber" label="Aadhaar Number *" value={g.aadhaarNumber ?? ''} onChange={(v) => up('personal', 'aadhaarNumber', v)} placeholder="XXXX-XXXX-XXXX" error={errors.aadhaarNumber} />
                   </div>
                 </div>
 
@@ -274,8 +311,8 @@ export default function ProfilePage() {
                 <div className="glass-card form-section">
                   <div className="form-section-title"><Phone size={14} /> Contact Information</div>
                   <div className="form-grid">
-                    <Field id="email"          label="Email Address"    value={c.email}          onChange={(v) => up('contact', 'email', v)} type="email" />
-                    <Field id="phone"          label="Mobile Number"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" />
+                    <Field id="email"          label="Email Address *"    value={c.email}          onChange={(v) => up('contact', 'email', v)} type="email" error={errors.email} />
+                    <Field id="phone"          label="Mobile Number *"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" error={errors.phone} />
                     <Field id="alternatePhone" label="Alternate Mobile" value={c.alternatePhone ?? ''} onChange={(v) => up('contact', 'alternatePhone', v)} type="tel" />
                   </div>
                 </div>
@@ -284,11 +321,11 @@ export default function ProfilePage() {
                 <div className="glass-card form-section">
                   <div className="form-section-title"><MapPin size={14} /> Address</div>
                   <div className="form-grid">
-                    <Field id="addr-line1"   label="Address Line 1" value={a.line1}    onChange={(v) => up('address', 'line1', v)} />
+                    <Field id="addr-line1"   label="Address Line 1 *" value={a.line1}    onChange={(v) => up('address', 'line1', v)} error={errors.line1} />
                     <Field id="addr-line2"   label="Address Line 2" value={a.line2 ?? ''} onChange={(v) => up('address', 'line2', v)} />
                     <Field id="addr-city"    label="City"           value={a.city}     onChange={(v) => up('address', 'city', v)} />
-                    <Field id="addr-dist"    label="District"       value={a.district} onChange={(v) => up('address', 'district', v)} />
-                    <Field id="addr-state"   label="State"          value={a.state}    onChange={(v) => up('address', 'state', v)} />
+                    <Field id="addr-dist"    label="District *"       value={a.district} onChange={(v) => up('address', 'district', v)} error={errors.district} />
+                    <Field id="addr-state"   label="State *"          value={a.state}    onChange={(v) => up('address', 'state', v)} error={errors.state} />
                     <Field id="addr-pin"     label="Pincode"        value={a.pincode}  onChange={(v) => up('address', 'pincode', v)} />
                     <Field id="addr-country" label="Country"        value={a.country}  onChange={(v) => up('address', 'country', v)} />
                   </div>

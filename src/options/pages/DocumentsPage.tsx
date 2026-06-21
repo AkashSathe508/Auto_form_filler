@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Upload, FileText, Trash2, Lock, AlertTriangle } from 'lucide-react';
-import { saveDocument, loadProfile, saveProfile, deleteDocument } from '../../storage/vault';
-import type { DocumentType, UserProfile } from '../../shared/types';
+import { Upload, FileText, Trash2, Lock, AlertTriangle, Eye, ZoomIn, ZoomOut, X } from 'lucide-react';
+import { saveDocument, loadProfile, saveProfile, deleteDocument, loadDocumentBlob } from '../../storage/vault';
+import type { DocumentType, UserProfile, DocumentRef } from '../../shared/types';
 
 const DOC_TYPES: { value: DocumentType; label: string }[] = [
   { value: 'aadhaar',              label: 'Aadhaar Card' },
@@ -55,6 +55,14 @@ export default function DocumentsPage() {
   const [msg, setMsg]             = useState('');
   const [showAadhaarConsent, setShowAadhaarConsent] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  
+  // Preview State
+  const [previewDoc, setPreviewDoc] = useState<DocumentRef | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const [previewSize, setPreviewSize] = useState<number>(0);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState('');
+  const [zoom, setZoom] = useState(1);
 
   const handleLoad = async () => {
     if (!passphrase) { setMsg('Please enter a passphrase.'); return; }
@@ -106,6 +114,33 @@ export default function DocumentsPage() {
       setPendingFile(null);
       setShowAadhaarConsent(false);
     }
+  };
+
+  const handleView = async (doc: DocumentRef) => {
+    if (!passphrase) return;
+    setPreviewDoc(doc);
+    setPreviewLoading(true);
+    setPreviewError('');
+    setPreviewUrl('');
+    setZoom(1);
+
+    try {
+      const buffer = await loadDocumentBlob(doc.id, passphrase);
+      const blob = new Blob([buffer], { type: doc.mimeType });
+      setPreviewSize(blob.size);
+      setPreviewUrl(URL.createObjectURL(blob));
+    } catch (e) {
+      setPreviewError(`Failed to load document: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const closePreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewDoc(null);
+    setPreviewUrl('');
+    setPreviewError('');
   };
 
   const handleDelete = async (docId: string) => {
@@ -256,20 +291,78 @@ export default function DocumentsPage() {
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     {DOC_TYPES.find((d) => d.value === doc.type)?.label}
                   </div>
-                  <span className="badge badge-success">Encrypted</span>
-                  <button
-                    id={`btn-delete-doc-${doc.id}`}
-                    className="btn-ghost"
-                    onClick={() => handleDelete(doc.id)}
-                    style={{ color: 'var(--clr-error)', fontSize: '12px' }}
-                  >
-                    <Trash2 size={12} /> Remove
-                  </button>
+                  <span className="badge badge-success" style={{ marginBottom: '8px' }}>Encrypted</span>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: 'auto', width: '100%' }}>
+                    <button
+                      id={`btn-view-doc-${doc.id}`}
+                      className="btn-ghost"
+                      onClick={() => handleView(doc)}
+                      style={{ color: 'var(--clr-accent)', fontSize: '12px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                    >
+                      <Eye size={12} /> View
+                    </button>
+                    <button
+                      id={`btn-delete-doc-${doc.id}`}
+                      className="btn-ghost"
+                      onClick={() => handleDelete(doc.id)}
+                      style={{ color: 'var(--clr-error)', fontSize: '12px', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                    >
+                      <Trash2 size={12} /> Remove
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
           )}
         </>
+      )}
+
+      {/* Document Preview Modal */}
+      {previewDoc && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
+          display: 'flex', flexDirection: 'column', zIndex: 1000,
+        }}>
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px', background: 'var(--surface-1)', borderBottom: '1px solid var(--border-subtle)' }}>
+            <div>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>{previewDoc.fileName}</h2>
+              <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                Uploaded: {new Date(previewDoc.uploadedAt).toLocaleString()} • Size: {previewSize ? (previewSize / 1024).toFixed(1) + ' KB' : '...'}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+              {previewDoc.mimeType.startsWith('image/') && previewUrl && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--surface-2)', padding: '4px 8px', borderRadius: 'var(--radius-sm)' }}>
+                  <button onClick={() => setZoom(z => Math.max(0.5, z - 0.25))} style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: '4px' }}><ZoomOut size={16} /></button>
+                  <span style={{ fontSize: '12px', width: '40px', textAlign: 'center', color: 'var(--text-primary)' }}>{Math.round(zoom * 100)}%</span>
+                  <button onClick={() => setZoom(z => Math.min(3, z + 0.25))} style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', padding: '4px' }}><ZoomIn size={16} /></button>
+                </div>
+              )}
+              <button onClick={closePreview} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '8px' }}>
+                <X size={24} />
+              </button>
+            </div>
+          </div>
+
+          {/* Body */}
+          <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+            {previewLoading && <div style={{ color: 'var(--text-muted)' }}>Decrypting document...</div>}
+            {previewError && <div style={{ color: 'var(--clr-error)' }}>{previewError}</div>}
+            
+            {!previewLoading && !previewError && previewUrl && previewDoc.mimeType.startsWith('image/') && (
+              <img src={previewUrl} alt={previewDoc.fileName} style={{ transform: `scale(${zoom})`, transformOrigin: 'center center', transition: 'transform 0.2s ease', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+            )}
+            
+            {!previewLoading && !previewError && previewUrl && previewDoc.mimeType === 'application/pdf' && (
+              <iframe src={previewUrl} style={{ width: '100%', height: '100%', border: 'none', backgroundColor: 'white', borderRadius: 'var(--radius-md)' }} title={previewDoc.fileName} />
+            )}
+            
+            {!previewLoading && !previewError && previewUrl && !previewDoc.mimeType.startsWith('image/') && previewDoc.mimeType !== 'application/pdf' && (
+              <div style={{ color: 'var(--text-muted)' }}>Preview not available for this file type ({previewDoc.mimeType}).</div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

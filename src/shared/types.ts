@@ -100,7 +100,7 @@ export interface PersonalInfo {
   middleName?: string;
   lastName: string;
   dob: string;           // ISO 8601 YYYY-MM-DD
-  gender: 'male' | 'female' | 'other' | 'prefer_not_to_say';
+  gender: '' | 'male' | 'female' | 'other' | 'prefer_not_to_say';
   category: string;      // General, OBC, SC, ST, EWS …
   nationality: string;
   religion?: string;
