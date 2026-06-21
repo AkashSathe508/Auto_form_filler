@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*":          ["./src/*"],
+      "@shared/*":    ["./src/shared/*"],
+      "@storage/*":   ["./src/storage/*"],
+      "@rule-engine/*": ["./src/rule-engine/*"],
+      "@fuzzy/*":     ["./src/fuzzy-matching/*"],
+      "@scanner/*":   ["./src/form-scanner/*"],
+      "@autofill/*":  ["./src/autofill-engine/*"],
+      "@nav/*":       ["./src/navigation-engine/*"],
+      "@ocr/*":       ["./src/ocr/*"]
+    }
+  },
+  "include": ["src", "entrypoints", "wxt.config.ts", ".wxt/types"],
+  "exclude": ["node_modules", "dist", ".output"]
+}
