@@ -155,6 +155,10 @@ export interface DocumentRef {
   uploadedAt: number;
   /** NEVER store raw Aadhaar number — store masked version only */
   maskedId?: string;
+  /** User-defined name for 'other' document types */
+  customName?: string;
+  /** Size of the original file in bytes */
+  fileSize?: number;
 }
 
 export type DocumentType =

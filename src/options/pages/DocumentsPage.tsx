@@ -16,6 +16,23 @@ const DOC_TYPES: { value: DocumentType; label: string }[] = [
   { value: 'other',                label: 'Other' },
 ];
 
+const OTHER_DOC_OPTIONS = [
+  'Income Certificate',
+  'Domicile Certificate',
+  'Caste Certificate',
+  'EWS Certificate',
+  'Disability Certificate',
+  'Aadhaar Card',
+  'PAN Card',
+  'Birth Certificate',
+  'Passport',
+  'Driving License',
+  'Marksheet',
+  'Transfer Certificate',
+  'Character Certificate',
+  'Custom/Other'
+];
+
 const EMPTY_PROFILE: UserProfile = {
   id: crypto.randomUUID(),
   createdAt: Date.now(),
@@ -56,6 +73,11 @@ export default function DocumentsPage() {
   const [showAadhaarConsent, setShowAadhaarConsent] = useState(false);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   
+  // Other Document Prompt
+  const [showOtherPrompt, setShowOtherPrompt] = useState(false);
+  const [otherDocType, setOtherDocType] = useState('Income Certificate');
+  const [otherDocCustomName, setOtherDocCustomName] = useState('');
+  
   // Preview State
   const [previewDoc, setPreviewDoc] = useState<DocumentRef | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -90,14 +112,19 @@ export default function DocumentsPage() {
       setShowAadhaarConsent(true);
       return;
     }
+    if (selectedType === 'other') {
+      setPendingFile(file);
+      setShowOtherPrompt(true);
+      return;
+    }
     await doUpload(file);
   };
 
-  const doUpload = async (file: File) => {
+  const doUpload = async (file: File, customName?: string) => {
     if (!passphrase || !profile) { setMsg('Unlock the vault first.'); return; }
     setUploading(true);
     try {
-      const ref = await saveDocument(file, selectedType, passphrase);
+      const ref = await saveDocument(file, selectedType, passphrase, customName);
       const updatedDocs = [...docs, ref];
       const updatedProfile = {
         ...profile,
@@ -106,13 +133,16 @@ export default function DocumentsPage() {
       };
       await saveProfile(updatedProfile, passphrase);
       setProfile(updatedProfile);
-      setMsg(`"${file.name}" encrypted and stored ✓`);
+      setMsg(`"${customName || file.name}" encrypted and stored ✓`);
     } catch (e) {
       setMsg(`Upload failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setUploading(false);
       setPendingFile(null);
       setShowAadhaarConsent(false);
+      setShowOtherPrompt(false);
+      setOtherDocType('Income Certificate');
+      setOtherDocCustomName('');
     }
   };
 
@@ -209,6 +239,70 @@ export default function DocumentsPage() {
         </div>
       )}
 
+      {/* Other Document Type Prompt */}
+      {showOtherPrompt && (
+        <div style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100,
+        }}>
+          <div className="glass-card" style={{ width: '400px', maxWidth: '90%', padding: '32px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 600, marginBottom: '16px', color: 'var(--text-primary)' }}>
+              Specify Document Type
+            </h2>
+            <div style={{ marginBottom: '16px' }}>
+              <label className="label">What kind of document is this?</label>
+              <select
+                className="input"
+                value={otherDocType}
+                onChange={(e) => setOtherDocType(e.target.value)}
+              >
+                {OTHER_DOC_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            </div>
+            
+            {otherDocType === 'Custom/Other' && (
+              <div style={{ marginBottom: '16px' }}>
+                <label className="label">Enter Custom Name</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="e.g. Scholarship Approval Letter"
+                  value={otherDocCustomName}
+                  onChange={(e) => setOtherDocCustomName(e.target.value)}
+                />
+              </div>
+            )}
+            
+            <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+              <button
+                className="btn-primary"
+                onClick={() => {
+                  const nameToSave = otherDocType === 'Custom/Other' ? otherDocCustomName.trim() : otherDocType;
+                  if (!nameToSave && otherDocType === 'Custom/Other') {
+                    alert('Please enter a custom name');
+                    return;
+                  }
+                  if (pendingFile) doUpload(pendingFile, nameToSave);
+                }}
+              >
+                Upload Document
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={() => {
+                  setShowOtherPrompt(false);
+                  setPendingFile(null);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Passphrase Unlock */}
       {!unlocked && (
         <div className="glass-card" style={{ padding: '24px', marginBottom: '24px' }}>
@@ -287,7 +381,9 @@ export default function DocumentsPage() {
               {docs.map((doc) => (
                 <div key={doc.id} className="glass-card doc-card">
                   <FileText size={24} color="var(--clr-accent)" />
-                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>{doc.fileName}</div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)', wordBreak: 'break-word', textAlign: 'center' }}>
+                    {doc.customName || doc.fileName}
+                  </div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                     {DOC_TYPES.find((d) => d.value === doc.type)?.label}
                   </div>
@@ -326,9 +422,9 @@ export default function DocumentsPage() {
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px', background: 'var(--surface-1)', borderBottom: '1px solid var(--border-subtle)' }}>
             <div>
-              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>{previewDoc.fileName}</h2>
+              <h2 style={{ fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>{previewDoc.customName || previewDoc.fileName}</h2>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Uploaded: {new Date(previewDoc.uploadedAt).toLocaleString()} • Size: {previewSize ? (previewSize / 1024).toFixed(1) + ' KB' : '...'}
+                Uploaded: {new Date(previewDoc.uploadedAt).toLocaleString()} • Size: {previewSize ? (previewSize / 1024).toFixed(1) + ' KB' : previewDoc.fileSize ? (previewDoc.fileSize / 1024).toFixed(1) + ' KB' : '...'}
               </div>
             </div>
             <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>

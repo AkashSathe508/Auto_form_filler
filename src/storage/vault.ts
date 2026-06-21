@@ -144,6 +144,7 @@ export async function saveDocument(
   file: File,
   type: DocumentRef['type'],
   passphrase: string,
+  customName?: string
 ): Promise<DocumentRef> {
   const buffer  = await file.arrayBuffer();
   const hash    = await sha256Hex(buffer);
@@ -153,6 +154,8 @@ export async function saveDocument(
     id:           crypto.randomUUID(),
     type,
     fileName:     file.name,
+    customName,
+    fileSize:     file.size,
     mimeType:     file.type,
     hash,
     uploadedAt:   Date.now(),
