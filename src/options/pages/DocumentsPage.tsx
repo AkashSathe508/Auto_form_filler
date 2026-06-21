@@ -107,6 +107,14 @@ export default function DocumentsPage() {
   };
 
   const handleUpload = async (file: File) => {
+    if (selectedType !== 'other') {
+      const typeExists = docs.some((d) => d.type === selectedType);
+      if (typeExists) {
+        setMsg('This document type has already been uploaded. Please remove the existing document before uploading a new one.');
+        return;
+      }
+    }
+
     if (selectedType === 'aadhaar') {
       setPendingFile(file);
       setShowAadhaarConsent(true);
@@ -284,6 +292,15 @@ export default function DocumentsPage() {
                     alert('Please enter a custom name');
                     return;
                   }
+
+                  const nameExists = docs.some((d) => d.type === 'other' && d.customName === nameToSave);
+                  if (nameExists) {
+                    setMsg('This document type has already been uploaded. Please remove the existing document before uploading a new one.');
+                    setShowOtherPrompt(false);
+                    setPendingFile(null);
+                    return;
+                  }
+
                   if (pendingFile) doUpload(pendingFile, nameToSave);
                 }}
               >
