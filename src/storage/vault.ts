@@ -82,6 +82,53 @@ export async function deleteProfile(): Promise<void> {
   await setConfig({ hasPassphrase: false });
 }
 
+export async function changeVaultPassphrase(oldPassphrase: string, newPassphrase: string): Promise<void> {
+  // 1. Verify and load profile
+  const result = await chrome.storage.local.get(KEYS.PROFILE);
+  const profilePayload = result[KEYS.PROFILE] as EncryptedPayload | undefined;
+  
+  if (!profilePayload) {
+    // No profile exists, nothing to migrate.
+    return;
+  }
+
+  let profile: UserProfile;
+  try {
+    profile = await decryptData<UserProfile>(profilePayload, oldPassphrase);
+  } catch (e) {
+    throw new Error('Invalid current passphrase');
+  }
+
+  // 2. Prepare new storage data for atomic set
+  const newStorageData: Record<string, any> = {};
+
+  // 3. Re-encrypt profile
+  newStorageData[KEYS.PROFILE] = await encryptData(profile, newPassphrase);
+
+  // 4. Re-encrypt all documents
+  for (const doc of profile.documents) {
+    const storageKey = KEYS.DOCUMENT_PREFIX + doc.id;
+    const docResult = await chrome.storage.local.get(storageKey);
+    const stored = docResult[storageKey] as StoredDocument | undefined;
+    if (!stored) {
+      throw new Error(`Migration aborted: Document ${doc.id} not found in storage.`);
+    }
+    
+    let buffer: ArrayBuffer;
+    try {
+      buffer = await decryptBlob(stored.payload, oldPassphrase);
+    } catch (e) {
+      throw new Error(`Migration aborted: Failed to decrypt document ${doc.id}`);
+    }
+
+    const newPayload = await encryptBlob(buffer, newPassphrase);
+    newStorageData[storageKey] = { ref: stored.ref, payload: newPayload };
+  }
+
+  // 5. Atomic save
+  await chrome.storage.local.set(newStorageData);
+}
+
 // ── Document Blobs (Encrypted) ────────────────────────────────
 
 export interface StoredDocument {
