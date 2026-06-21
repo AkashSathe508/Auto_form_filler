@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Save, User, Phone, MapPin, Users, GraduationCap, Lock, BookOpen, Settings2, CheckSquare } from 'lucide-react';
 import { saveProfile, loadProfile } from '../../storage/vault';
 import type { UserProfile } from '../../shared/types';
@@ -78,9 +78,82 @@ export default function ProfilePage() {
   const { passphrase, setPassphrase, profile, setProfile, unlocked, setUnlocked } = useVault();
   const [saving, setSaving]       = useState(false);
   const [msg, setMsg]             = useState('');
+  const [msgType, setMsgType]     = useState<'success' | 'error'>('success');
   const [errors, setErrors]       = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'personal' | 'contact' | 'academics' | 'preferences'>('personal');
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+
+  const getValidationErrors = (prof: UserProfile | null) => {
+    const errs: Record<string, string> = {};
+    if (!prof) return errs;
+    const p = prof.personal || {};
+    const c = prof.contact || {};
+    const a = prof.address || {};
+
+    if (!p.fullName?.trim()) errs.fullName = 'Full Name is required';
+    if (!p.dob?.trim()) errs.dob = 'Date of Birth is required';
+    if (!p.gender?.trim()) errs.gender = 'Gender is required';
+    
+    if (!c.email?.trim()) {
+      errs.email = 'Email Address is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim())) {
+      errs.email = 'Please enter a valid email address.';
+    }
+    
+    if (!c.phone?.trim()) errs.phone = 'Mobile Number is required';
+    else if (!/^\d{10}$/.test(c.phone)) errs.phone = 'Mobile Number must be exactly 10 digits';
+    
+    if (!a.line1?.trim()) errs.line1 = 'Address Line 1 is required';
+    if (!a.state?.trim()) errs.state = 'State is required';
+    if (!a.district?.trim()) errs.district = 'District is required';
+    if (!p.category?.trim()) errs.category = 'Category is required';
+    
+    if (!p.aadhaarNumber?.trim()) errs.aadhaarNumber = 'Identity Number is required';
+    else if (!/^\d{12}$/.test(p.aadhaarNumber)) errs.aadhaarNumber = 'Aadhaar Number must be exactly 12 digits';
+
+    const edu12Validate = prof.education?.find((e) => e.level === '12th') || { level: '12th' as const, board: '', percentage: '', year: '' };
+    if (edu12Validate.percentage) {
+      const pVal = parseFloat(edu12Validate.percentage);
+      if (isNaN(pVal) || pVal < 0 || pVal > 100) errs.percentage = 'Percentage must be between 0 and 100';
+    }
+    
+    if (edu12Validate.year) {
+      const year = parseInt(edu12Validate.year);
+      const currYear = new Date().getFullYear();
+      if (!/^\d{4}$/.test(edu12Validate.year) || isNaN(year) || year < 1950 || year > currYear) {
+        errs.year = `Year of Passing must be between 1950 and ${currYear}`;
+      }
+    }
+
+    const prefs = prof.preferences || {};
+    const centres = [prefs.examCentre1, prefs.examCentre2, prefs.examCentre3, prefs.examCentre4, prefs.examCentre5].filter(Boolean);
+    const uniqueCentres = new Set(centres);
+    if (uniqueCentres.size !== centres.length) {
+      errs.examCentres = 'Please select unique exam centres. Duplicate selections are not allowed.';
+    }
+    
+    return errs;
+  };
+
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return;
+    const currentErrors = getValidationErrors(profile);
+    const remainingErrors: Record<string, string> = {};
+    let changed = false;
+    for (const key in errors) {
+      if (currentErrors[key]) {
+        remainingErrors[key] = errors[key];
+      } else {
+        changed = true;
+      }
+    }
+    if (changed) {
+      setErrors(remainingErrors);
+      if (Object.keys(remainingErrors).length === 0 && msgType === 'error') {
+        setMsg('');
+      }
+    }
+  }, [profile, errors, msgType]);
 
   const up = (section: 'personal' | 'contact' | 'address' | 'parents', key: string, value: string) => {
     if (!profile) return;
@@ -118,67 +191,31 @@ export default function ProfilePage() {
         setProfile(merged);
         setUnlocked(true);
         setMsg('Profile loaded ✓');
+        setMsgType('success');
       }
       else {
         setProfile({ ...EMPTY_PROFILE });
         setUnlocked(true);
         setMsg('No profile yet — fill in your details below.');
+        setMsgType('info' as 'success');
       }
     } catch {
       setMsg('Wrong passphrase. Try again.');
+      setMsgType('error');
     }
   };
 
   const handleSave = async () => {
-    if (!passphrase) { setMsg('Set a passphrase to encrypt your profile.'); return; }
+    if (!passphrase) { setMsg('Set a passphrase to encrypt your profile.'); setMsgType('error'); return; }
     if (!profile) return;
 
     // Validation
-    const newErrors: Record<string, string> = {};
-    const p = profile.personal || {};
-    const c = profile.contact || {};
-    const a = profile.address || {};
-
-    if (!p.fullName?.trim()) newErrors.fullName = 'Full Name is required';
-    if (!p.dob?.trim()) newErrors.dob = 'Date of Birth is required';
-    if (!p.gender?.trim()) newErrors.gender = 'Gender is required';
-    if (!c.email?.trim()) newErrors.email = 'Email Address is required';
-    if (!c.phone?.trim()) newErrors.phone = 'Mobile Number is required';
-    if (!a.line1?.trim()) newErrors.line1 = 'Address Line 1 is required';
-    if (!a.state?.trim()) newErrors.state = 'State is required';
-    if (!a.district?.trim()) newErrors.district = 'District is required';
-    if (!p.category?.trim()) newErrors.category = 'Category is required';
-    if (!p.aadhaarNumber?.trim()) newErrors.aadhaarNumber = 'Identity Number is required';
-
-    const edu12Validate = profile.education?.find((e) => e.level === '12th') || { level: '12th' as const, board: '', percentage: '', year: '' };
-    
-    // Strict Format Validations
-    if (c.phone && !/^\d{10}$/.test(c.phone)) newErrors.phone = 'Mobile Number must be exactly 10 digits';
-    if (p.aadhaarNumber && !/^\d{12}$/.test(p.aadhaarNumber)) newErrors.aadhaarNumber = 'Aadhaar Number must be exactly 12 digits';
-    
-    if (edu12Validate.percentage) {
-      const pVal = parseFloat(edu12Validate.percentage);
-      if (isNaN(pVal) || pVal < 0 || pVal > 100) newErrors.percentage = 'Percentage must be between 0 and 100';
-    }
-    
-    if (edu12Validate.year) {
-      const year = parseInt(edu12Validate.year);
-      const currYear = new Date().getFullYear();
-      if (!/^\d{4}$/.test(edu12Validate.year) || isNaN(year) || year < 1950 || year > currYear) {
-        newErrors.year = `Year of Passing must be between 1950 and ${currYear}`;
-      }
-    }
-
-    const prefs = profile.preferences || {};
-    const centres = [prefs.examCentre1, prefs.examCentre2, prefs.examCentre3, prefs.examCentre4, prefs.examCentre5].filter(Boolean);
-    const uniqueCentres = new Set(centres);
-    if (uniqueCentres.size !== centres.length) {
-      newErrors.examCentres = 'Please select unique exam centres. Duplicate selections are not allowed.';
-    }
+    const newErrors = getValidationErrors(profile);
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       setMsg('Please fix the highlighted errors before saving.');
+      setMsgType('error');
       // Auto-switch to the tab with the first error to help user
       if (newErrors.fullName || newErrors.dob || newErrors.gender || newErrors.category || newErrors.aadhaarNumber) {
         setActiveTab('personal');
@@ -189,6 +226,7 @@ export default function ProfilePage() {
       } else if (newErrors.examCentres) {
         setActiveTab('preferences');
         setMsg(newErrors.examCentres);
+        setMsgType('error');
       }
       
       // Auto-focus the first invalid field
@@ -206,11 +244,12 @@ export default function ProfilePage() {
     setSaving(true);
     try {
       await saveProfile({ ...profile, updatedAt: Date.now() }, passphrase);
-      setMsg('Profile saved & encrypted ✓');
+      setMsg(''); // clear top message to prioritize toast
       setShowSuccessToast(true);
       setTimeout(() => setShowSuccessToast(false), 3000);
     } catch (e) {
       setMsg(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+      setMsgType('error');
     } finally { setSaving(false); }
   };
 
@@ -293,7 +332,15 @@ export default function ProfilePage() {
           )}
 
           {msg && !showSuccessToast && (
-            <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.1)', borderRadius: 'var(--radius-md)', marginBottom: '16px', fontSize: '13px', color: 'var(--clr-danger)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <div style={{
+              padding: '12px 16px',
+              background: msgType === 'error' ? 'rgba(239,68,68,0.1)' : 'rgba(16,185,129,0.1)',
+              borderRadius: 'var(--radius-md)',
+              marginBottom: '16px',
+              fontSize: '13px',
+              color: msgType === 'error' ? 'var(--clr-danger)' : 'var(--clr-success)',
+              border: `1px solid ${msgType === 'error' ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.2)'}`
+            }}>
               {msg}
             </div>
           )}
@@ -380,7 +427,7 @@ export default function ProfilePage() {
                 <div className="glass-card form-section">
                   <div className="form-section-title"><Phone size={14} /> Contact Information</div>
                   <div className="form-grid">
-                    <Field id="email"          label="Email Address *"    value={c.email}          onChange={(v) => up('contact', 'email', v)} type="email" error={errors.email} />
+                    <Field id="email"          label="Email Address *"    value={c.email}          onChange={(v) => up('contact', 'email', v.trim())} type="email" error={errors.email} />
                     <Field id="phone"          label="Mobile Number *"    value={c.phone}          onChange={(v) => up('contact', 'phone', v)} type="tel" error={errors.phone} maxLength={10} pattern="^\d*$" />
                     <Field id="alternatePhone" label="Alternate Mobile" value={c.alternatePhone ?? ''} onChange={(v) => up('contact', 'alternatePhone', v)} type="tel" maxLength={10} pattern="^\d*$" />
                   </div>
